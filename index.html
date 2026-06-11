@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tebak Panca Indra 🎮</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mata:    #4a9fd4; --mata-bg:    #c8e6f7;
+    --telinga: #e05a5a; --telinga-bg: #f7c8c8;
+    --hidung:  #c9960a; --hidung-bg:  #fef3c2;
+    --lidah:   #3ab5a0; --lidah-bg:   #b2ece0;
+    --kulit:   #d45a8a; --kulit-bg:   #f7c8de;
+    --bg: #f0f4ff; --white: #ffffff;
+    --text: #2d3748; --muted: #718096;
+    --radius: 14px; --shadow: 0 4px 16px rgba(0,0,0,0.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* ===== STICKY TOP AREA ===== */
+  .top-area {
+    flex-shrink: 0;
+    background: transparent;
+    padding: 0.3rem 1rem 0.2rem;
+    z-index: 10;
+    position: relative;
+  }
+
+  /* ===== MAIN CONTENT AREA (kartu kiri + zona kanan) ===== */
+  .main-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 0.6rem;
+    overflow: hidden;
+    padding: 0 0.75rem 0.5rem;
+    position: relative;
+    z-index: 5;
+  }
+
+  /* HEADER */
+  .header { text-align: center; margin-bottom: 0.2rem; }
+  .header h1 { font-family: 'Fredoka One', cursive; font-size: clamp(1.1rem,2vw,1.5rem); color: #1a6fa0; letter-spacing: 0.5px; line-height: 1.2; }
+  .header h1 .h1-fungsi { color: #e05a5a; }
+
+  /* Header selalu tampil */
+  .header-collapsible {
+    overflow: visible;
+    margin-bottom: 0.2rem;
+  }
+
+  .info-box { background: #fff; border-radius: 10px; padding: 0.35rem 0.8rem 0.35rem 2rem; margin: 0.2rem auto 0.2rem; max-width: 780px; border-left: 4px solid #a78bfa; box-shadow: 0 3px 12px rgba(167,139,250,0.12); font-size: 0.7rem; line-height: 1.5; color: #2d3748; position: relative; text-align: left; }
+  .info-box::before { content: '\201C'; font-family: 'Fredoka One', cursive; font-size: 2.5rem; color: #e9d8fd; position: absolute; top: -4px; left: 6px; line-height: 1; }
+  .c-mata   { color: #1a6fa0; font-weight: 800; }
+  .c-telinga{ color: #e05a5a; font-weight: 800; }
+  .c-hidung { color: #c9960a; font-weight: 800; }
+  .c-lidah  { color: #3ab5a0; font-weight: 800; }
+  .c-kulit  { color: #d45a8a; font-weight: 800; }
+  .score-bar { display: inline-flex; align-items: center; gap: 0.75rem; background: var(--white); border-radius: 30px; padding: 2px 12px; box-shadow: var(--shadow); margin-top: 0.2rem; font-weight: 700; font-size: 0.75rem; }
+  .score-bar span { color: var(--muted); font-weight: 600; }
+  #score-val { color: #3ab5a0; }
+  #wrong-val-el { color: #e05a5a; }
+
+  /* Tombol musik */
+  #btn-music {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(135deg, #f59e0b, #f97316);
+    color: #fff; border: none; border-radius: 30px;
+    padding: 3px 14px; font-family: 'Nunito', sans-serif;
+    font-size: 0.75rem; font-weight: 800; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(249,115,22,0.3);
+    transition: filter 0.2s, transform 0.15s;
+    margin-left: 6px;
+  }
+  #btn-music:hover { filter: brightness(1.1); transform: scale(1.05); }
+  #btn-music.muted { background: linear-gradient(135deg, #a0aec0, #718096); box-shadow: none; }
+
+  /* ===== 5 ZONA INDRA (KOLOM KANAN) ===== */
+  .zones-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 160px;
+    flex-shrink: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 0.3rem;
+  }
+  .zones-row::-webkit-scrollbar { width: 4px; }
+  .zones-row::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+
+  .indra-zone {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 3px solid transparent;
+    padding: 0.25rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+    cursor: default;
+    display: flex;
+    flex-direction: column;
+  }
+  .indra-zone.drag-over { transform: scale(1.04); }
+  .iz-mata    { background: var(--mata-bg);    border-color: var(--mata); }
+  .iz-telinga { background: var(--telinga-bg); border-color: var(--telinga); }
+  .iz-hidung  { background: var(--hidung-bg);  border-color: var(--hidung); }
+  .iz-lidah   { background: var(--lidah-bg);   border-color: var(--lidah); }
+  .iz-kulit   { background: var(--kulit-bg);   border-color: var(--kulit); }
+  .indra-zone.drag-over.iz-mata    { box-shadow: 0 6px 24px rgba(74,159,212,0.5); }
+  .indra-zone.drag-over.iz-telinga { box-shadow: 0 6px 24px rgba(224,90,90,0.5); }
+  .indra-zone.drag-over.iz-hidung  { box-shadow: 0 6px 24px rgba(201,150,10,0.5); }
+  .indra-zone.drag-over.iz-lidah   { box-shadow: 0 6px 24px rgba(58,181,160,0.5); }
+  .indra-zone.drag-over.iz-kulit   { box-shadow: 0 6px 24px rgba(212,90,138,0.5); }
+
+  .zone-img-wrap { position: relative; }
+  .zone-img { width: 100%; height: auto; display: block; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); min-height: 60px; background: rgba(255,255,255,0.5); }
+  .zone-count {
+    position: absolute; top: 5px; right: 5px;
+    font-size: 0.7rem; font-weight: 800;
+    background: rgba(255,255,255,0.9);
+    border-radius: 20px; padding: 1px 7px;
+    color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+
+  .zone-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; min-height: 24px; max-height: 60px; overflow-y: auto; overflow-x: hidden; align-content: flex-start; }
+  .zone-chips::-webkit-scrollbar { width: 3px; }
+  .zone-chips::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+  .chip { font-size: 0.58rem; font-weight: 700; padding: 2px 5px; border-radius: 20px; background: rgba(255,255,255,0.8); animation: popIn 0.25s cubic-bezier(.34,1.56,.64,1); line-height: 1.3; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .iz-mata .chip    { color: #1a6fa0; }
+  .iz-telinga .chip { color: #8b1a1a; }
+  .iz-hidung .chip  { color: #7a5a00; }
+  .iz-lidah .chip   { color: #1a6f60; }
+  .iz-kulit .chip   { color: #7a1a4a; }
+
+  /* ===== SCROLLABLE LEFT: KARTU ===== */
+  .pool-area {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 0.4rem 0.5rem 0;
+    position: relative;
+    z-index: 2;
+  }
+
+  .panel-title { font-family: 'Fredoka One', cursive; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.35rem; display: flex; align-items: center; gap: 6px; }
+
+  .cards-pool { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: start; }
+
+  /* Kartu pernyataan — bentuk tinggi/portrait seperti kartu fisik */
+  .pcard {
+    background: var(--white);
+    border: 2.5px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 12px 10px;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text);
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    word-break: break-word;
+    overflow: hidden;
+  }
+
+  .pcard-desc {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.15) transparent;
+    padding-bottom: 2px;
+  }
+  .pcard-desc::-webkit-scrollbar { width: 3px; }
+  .pcard-desc::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+
+  .pcard-audio {
+    flex-shrink: 0;
+    margin-top: 8px;
+  }
+  .pcard-audio .btn-play {
+    margin-top: 0;
+    width: 100%;
+    justify-content: center;
+    border-radius: 20px;
+    padding: 5px 0;
+    font-size: 0.68rem;
+  }
+  .pcard.gone { visibility: hidden; pointer-events: none; }
+  .pcard:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 22px rgba(0,0,0,0.13); }
+  .pcard.dragging { opacity: 0.4; transform: scale(0.96); }
+  .pcard.wrong-shake { animation: shake 0.4s ease; border-color: #e05a5a !important; background: #fff5f5 !important; }
+  .pcard.correct-flash { animation: correctFlash 0.35s ease forwards; }
+
+  /* AUDIO */
+  .btn-play { display: inline-flex; align-items: center; gap: 4px; font-size: 0.65rem; font-weight: 700; padding: 2px 9px; border-radius: 20px; cursor: pointer; border: none; font-family: 'Nunito', sans-serif; transition: all 0.18s; color: #fff; margin-top: 4px; background: #718096; }
+  .btn-play:hover { filter: brightness(1.12); transform: scale(1.05); }
+  .btn-play.playing { animation: pulse 0.8s infinite alternate; }
+  /* Tombol audio di zona indra boleh berwarna */
+  .zone-play-btn.btn-play-mata    { background: #4a9fd4; }
+  .zone-play-btn.btn-play-telinga { background: #e05a5a; }
+  .zone-play-btn.btn-play-hidung  { background: #c9960a; }
+  .zone-play-btn.btn-play-lidah   { background: #3ab5a0; }
+  .zone-play-btn.btn-play-kulit   { background: #d45a8a; }
+
+  .audio-prog-wrap { display: none; margin-top: 4px; }
+  .audio-prog-wrap.visible { display: block; }
+  .audio-prog { width: 100%; height: 4px; border-radius: 3px; appearance: none; cursor: pointer; accent-color: #4a9fd4; background: #e2e8f0; }
+  .audio-time { font-size: 0.62rem; color: var(--muted); text-align: right; margin-top: 1px; }
+
+  /* zone audio btn */
+  .zone-audio-wrap { margin-top: 3px; }
+  .zone-label { font-family: 'Fredoka One', cursive; font-size: 0.78rem; text-align: center; margin-top: 3px; }
+
+  @keyframes pulse { from{opacity:1} to{opacity:0.6} }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px); padding: 10px 24px; border-radius: 30px; font-size: 0.88rem; font-weight: 700; z-index: 999; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.correct { background: #38a169; color: #fff; }
+  .toast.wrong   { background: #e53e3e; color: #fff; }
+
+  /* WIN SCREEN */
+  .win-screen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; align-items: center; justify-content: center; }
+  .win-screen.show { display: flex; }
+  .win-box { background: var(--white); border-radius: 24px; padding: 2.5rem 2.5rem 2rem; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.25); animation: popIn 0.45s cubic-bezier(.34,1.56,.64,1); max-width: 340px; width: 90%; position: relative; overflow: hidden; }
+  .win-trophy { font-size: 4.5rem; line-height: 1; margin-bottom: 0.5rem; }
+  .win-box h2 { font-family: 'Fredoka One', cursive; font-size: 1.9rem; background: linear-gradient(135deg,#1a6fa0,#8a6fd4); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom: 0.5rem; }
+  .win-box p { color: var(--muted); font-size: 0.88rem; margin-bottom: 1rem; }
+  .win-stat { margin-bottom: 0.6rem; }
+  .win-stat .val { font-family: 'Fredoka One', cursive; font-size: 2.8rem; display: block; color: #3ab5a0; line-height: 1; }
+  .win-stat .lbl { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+  .win-wrong-note { font-size: 0.78rem; color: #e05a5a; font-weight: 700; margin-bottom: 1.25rem; }
+  .btn-restart { background: linear-gradient(135deg,#4a9fd4,#8a6fd4); color: #fff; border: none; border-radius: 30px; padding: 10px 28px; font-family: 'Nunito',sans-serif; font-size: 0.95rem; font-weight: 800; cursor: pointer; transition: filter 0.2s, transform 0.15s; }
+  .btn-restart:hover { filter: brightness(1.1); transform: scale(1.04); }
+
+  /* BACKGROUND ANIMASI */
+  @keyframes bgColorShift {
+    0%   { background-color: #dbeafe; }
+    16%  { background-color: #fce7f3; }
+    33%  { background-color: #d1fae5; }
+    50%  { background-color: #fef9c3; }
+    66%  { background-color: #ede9fe; }
+    83%  { background-color: #ffedd5; }
+    100% { background-color: #dbeafe; }
+  }
+  body { animation: bgColorShift 14s ease-in-out infinite; }
+
+  /* DEKORASI MENGAMBANG - z-index rendah tapi di atas bg, pastikan fixed full screen */
+  #deco-container { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .deco { position: absolute; pointer-events: none; user-select: none; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+  @keyframes floatUp   { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-22px) rotate(10deg)} }
+  @keyframes floatDown { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(18px) rotate(-8deg)} }
+  @keyframes floatSpin { 0%{transform:rotate(0deg) scale(1)} 50%{transform:rotate(180deg) scale(1.15)} 100%{transform:rotate(360deg) scale(1)} }
+  @keyframes twinkle   { 0%,100%{opacity:0.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.35)} }
+
+  /* Pastikan konten utama di atas dekorasi - sudah dihandle di rule masing-masing */
+
+  /* ANIMATIONS */
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  @keyframes correctFlash { 0%{background:#c6f6d5;border-color:#38a169;transform:scale(1.08)} 100%{background:var(--white);border-color:#e2e8f0;transform:scale(1)} }
+  @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+
+  /* Animasi kartu terbang ke zona */
+  @keyframes flyToZone {
+    0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+    40%  { transform: scale(1.15) rotate(-6deg); opacity: 1; }
+    100% { transform: scale(0.1) rotate(20deg) translateY(-60px); opacity: 0; }
+  }
+  .pcard.fly-away { animation: flyToZone 0.55s cubic-bezier(.4,0,.2,1) forwards; pointer-events: none; }
+
+  /* ===== ANIMASI SHUFFLE KARTU REMI (OVERLAY) ===== */
+  #shuffle-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scard {
+    position: absolute;
+    width: 70px;
+    height: 95px;
+    background: var(--white);
+    border: 2.5px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transform-origin: center center;
+  }
+
+  /* Kartu grid: muncul setelah shuffle */
+  @keyframes spreadIn {
+    0%   { opacity: 0; transform: scale(0.5) rotate(var(--r, 0deg)); }
+    70%  { opacity: 1; transform: scale(1.05) rotate(0deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  .pcard.spread-in {
+    animation: spreadIn 0.4s cubic-bezier(.22,1,.36,1) both;
+  }
+  .encourage {
+    position: fixed; left: 50%; bottom: 70px;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg,#f59e0b,#f97316);
+    color: #fff; font-family: 'Fredoka One', cursive;
+    font-size: 1rem; padding: 8px 22px; border-radius: 30px;
+    box-shadow: 0 4px 16px rgba(249,115,22,0.4);
+    opacity: 0; pointer-events: none; z-index: 999;
+    transition: all 0.3s; white-space: nowrap;
+  }
+  .encourage.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Bintang muncul dari kartu benar */
+  .star-burst { position: fixed; pointer-events: none; z-index: 500; font-size: 1.4rem; animation: starPop 0.7s ease forwards; }
+  @keyframes starPop {
+    0%   { transform: scale(0) rotate(0deg); opacity: 1; }
+    60%  { transform: scale(1.4) rotate(30deg); opacity: 1; }
+    100% { transform: scale(0.5) rotate(60deg) translateY(-50px); opacity: 0; }
+  }
+
+  @media (max-width: 600px) {
+    .main-content { flex-direction: column-reverse; }
+    .zones-row { flex-direction: row; width: 100%; overflow-x: auto; overflow-y: visible; }
+    .indra-zone { min-width: 130px; }
+    .cards-pool { grid-template-columns: repeat(2, 1fr); }
+    .pcard { font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP -->
+<div class="top-area">
+  <div class="header">
+    <div class="header-collapsible" id="header-collapsible">
+      <h1>Bentuk dan <span class="h1-fungsi">Fungsi</span> Panca Indra</h1>
+      <div class="info-box">
+        <p>"Manusia memiliki bagian tubuh yang digunakan untuk melihat (<span class="c-mata">mata</span>), mendengar (<span class="c-telinga">telinga</span>), mencium bau (<span class="c-hidung">hidung</span>), merasa (<span class="c-lidah">lidah</span>), dan meraba (<span class="c-kulit">kulit</span>). Bagian-bagian tubuh tersebut disebut alat indra. Karena jumlahnya ada lima, maka keseluruhan indra tersebut disebut panca indra."</p>
+      </div>
+    </div>
+    <div class="score-bar">
+      <span>✅ Benar: <strong id="score-val">0</strong> / 50</span>
+      <span>❌ Salah: <strong id="wrong-val-el">0</strong></span>
+      <button id="btn-music" onclick="toggleMusic()">🎵 Musik</button>
+    </div>
+  </div><!-- end .header -->
+</div>
+
+<!-- MAIN CONTENT: kartu kiri + zona kanan -->
+<div class="main-content">
+
+  <!-- SCROLLABLE KARTU (KIRI) -->
+  <div class="pool-area">
+    <div class="panel-title">📋 Kartu Pernyataan <span style="font-family:Nunito;font-size:0.78rem;font-weight:600">(drag ke gambar indra di kanan →)</span></div>
+    <div class="cards-pool" id="pool"></div>
+  </div>
+
+  <!-- 5 ZONA INDRA (KANAN) -->
+  <div class="zones-row">
+    <div class="indra-zone iz-mata" id="zone-mata" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'mata')">
+      <div class="zone-img-wrap">
+        <img class="zone-img" src="mata.png" alt="Mata" onerror="this.style.display='none'">
+        <span class="zone-count" id="cnt-mata">0/10</span>
+      </div>
+      <div class="zone-label" style="color:var(--mata)">👁 Mata</div>
+      <div class="zone-audio-wrap" id="zaudio-mata"></div>
+      <div class="zone-chips" id="chips-mata"></div>
+    </div>
+    <div class="indra-zone iz-telinga" id="zone-telinga" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'telinga')">
+      <div class="zone-img-wrap">
+        <img class="zone-img" src="telinga.png" alt="Telinga" onerror="this.style.display='none'">
+        <span class="zone-count" id="cnt-telinga">0/10</span>
+      </div>
+      <div class="zone-label" style="color:var(--telinga)">👂 Telinga</div>
+      <div class="zone-audio-wrap" id="zaudio-telinga"></div>
+      <div class="zone-chips" id="chips-telinga"></div>
+    </div>
+    <div class="indra-zone iz-hidung" id="zone-hidung" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'hidung')">
+      <div class="zone-img-wrap">
+        <img class="zone-img" src="hidung.png" alt="Hidung" onerror="this.style.display='none'">
+        <span class="zone-count" id="cnt-hidung">0/10</span>
+      </div>
+      <div class="zone-label" style="color:var(--hidung)">👃 Hidung</div>
+      <div class="zone-audio-wrap" id="zaudio-hidung"></div>
+      <div class="zone-chips" id="chips-hidung"></div>
+    </div>
+    <div class="indra-zone iz-lidah" id="zone-lidah" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'lidah')">
+      <div class="zone-img-wrap">
+        <img class="zone-img" src="lidah.png" alt="Lidah" onerror="this.style.display='none'">
+        <span class="zone-count" id="cnt-lidah">0/10</span>
+      </div>
+      <div class="zone-label" style="color:var(--lidah)">👅 Lidah</div>
+      <div class="zone-audio-wrap" id="zaudio-lidah"></div>
+      <div class="zone-chips" id="chips-lidah"></div>
+    </div>
+    <div class="indra-zone iz-kulit" id="zone-kulit" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'kulit')">
+      <div class="zone-img-wrap">
+        <img class="zone-img" src="kulit.png" alt="Kulit" onerror="this.style.display='none'">
+        <span class="zone-count" id="cnt-kulit">0/10</span>
+      </div>
+      <div class="zone-label" style="color:var(--kulit)">🖐 Kulit</div>
+      <div class="zone-audio-wrap" id="zaudio-kulit"></div>
+      <div class="zone-chips" id="chips-kulit"></div>
+    </div>
+  </div>
+</div><!-- end .main-content -->
+
+<div class="toast" id="toast"></div>
+<div class="encourage" id="encourage"></div>
+
+<div class="win-screen" id="win-screen">
+  <div class="win-box">
+    <div class="win-trophy">🏆</div>
+    <h2>Selamat!</h2>
+    <p>Kamu berhasil mencocokkan semua 50 bagian panca indra!</p>
+    <div class="win-stat">
+      <span class="val" id="win-score">50</span>
+      <span class="lbl">Jawaban Benar</span>
+    </div>
+    <div class="win-wrong-note" id="win-wrong-note"></div>
+    <button class="btn-restart" onclick="restartGame()">🔄 Main Lagi</button>
+  </div>
+</div>
+
+<!-- SHUFFLE OVERLAY -->
+<div id="shuffle-overlay"></div>
+
+<!-- DEKORASI BACKGROUND -->
+<div id="deco-container"></div>
+
+<script>
+// Buat dekorasi mengambang tersebar merata seluruh layar
+(function() {
+  const items = [
+    {emoji:'⭐',count:8, size:[16,26],animDur:[4,7], animName:'twinkle'},
+    {emoji:'✨',count:7, size:[13,20],animDur:[3,6], animName:'twinkle'},
+    {emoji:'🌸',count:6, size:[18,28],animDur:[5,8], animName:'floatUp'},
+    {emoji:'🌼',count:5, size:[16,24],animDur:[6,9], animName:'floatDown'},
+    {emoji:'🔵',count:4, size:[10,18],animDur:[4,7], animName:'floatUp'},
+    {emoji:'🟣',count:4, size:[9,16], animDur:[5,8], animName:'floatDown'},
+    {emoji:'🌟',count:6, size:[14,22],animDur:[3,6], animName:'floatSpin'},
+    {emoji:'💫',count:5, size:[12,20],animDur:[4,7], animName:'twinkle'},
+    {emoji:'🌺',count:4, size:[16,24],animDur:[5,8], animName:'floatUp'},
+    {emoji:'💐',count:3, size:[16,22],animDur:[6,9], animName:'floatDown'},
+  ];
+  const container = document.getElementById('deco-container');
+  const rand = (a,b) => a + Math.random()*(b-a);
+  // Bagi layar jadi zona: atas(0-30%), tengah(30-65%), bawah(65-100%)
+  // Pastikan setiap zona dapat dekorasi merata
+  let allItems = [];
+  items.forEach(({emoji,count,size,animDur,animName}) => {
+    for(let i=0;i<count;i++) allItems.push({emoji,size,animDur,animName});
+  });
+  // Shuffle
+  for(let i=allItems.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[allItems[i],allItems[j]]=[allItems[j],allItems[i]];}
+  // Assign posisi tersebar merata
+  const zones = [[2,28],[28,68],[68,97]];
+  allItems.forEach((item, idx) => {
+    const zone = zones[idx % 3];
+    const d = document.createElement('div');
+    d.className = 'deco';
+    d.textContent = item.emoji;
+    const sz = rand(item.size[0], item.size[1]);
+    d.style.cssText = `
+      font-size:${sz}px;
+      left:${rand(1,97)}%;
+      top:${rand(zone[0],zone[1])}%;
+      animation-name:${item.animName};
+      animation-duration:${rand(item.animDur[0],item.animDur[1]).toFixed(1)}s;
+      animation-delay:${rand(0,5).toFixed(1)}s;
+      opacity:${rand(0.5,0.8).toFixed(2)};
+    `;
+    container.appendChild(d);
+  });
+})();
+</script>
+
+<script>
+const DATA = {
+  mata: { parts: [
+    {id:'mata-1',  name:'Bulu Mata',              desc:'Rambut di tepi kelopak mata yang berfungsi mengurangi cahaya yang masuk dan melindungi mata dari debu atau kotoran.'},
+    {id:'mata-2',  name:'Sklera',                 desc:'Bagian putih mata yang keras dan kuat, berfungsi melindungi struktur dalam mata.'},
+    {id:'mata-3',  name:'Kelopak Mata (Palpebra)', desc:'Lipatan kulit (atas dan bawah) yang menutup dan melindungi bola mata, serta meratakan air mata saat berkedip.'},
+    {id:'mata-4',  name:'Kornea',                 desc:'Jaringan transparan di bagian depan mata yang menjadi jalan masuk pertama cahaya, sekaligus memberikan fokus pada penglihatan.'},
+    {id:'mata-5',  name:'Lensa Mata',             desc:'Struktur transparan di belakang iris yang memfokuskan cahaya agar jatuh tepat di makula (retina).'},
+    {id:'mata-6',  name:'Iris & Pupil',           desc:'Iris (bagian berwarna) mengatur jumlah cahaya yang masuk dengan mengubah ukuran pupil (lingkaran hitam di tengah).'},
+    {id:'mata-7',  name:'Retina',                 desc:'Lapisan tipis di bagian belakang mata yang sangat sensitif terhadap cahaya, berfungsi mengubah cahaya menjadi impuls listrik.'},
+    {id:'mata-8',  name:'Saraf Optik',            desc:'Serabut saraf yang mentransmisikan sinyal listrik dari retina ke otak untuk diproses menjadi gambar.'},
+    {id:'mata-9',  name:'Makula',                 desc:'Bagian kecil di tengah retina yang berfungsi penting untuk penglihatan sentral, memungkinkan melihat detail halus, membaca, mengenali wajah, dan membedakan warna.'},
+    {id:'mata-10', name:'Badan Kaca (Vitreus)',   desc:'Cairan gel transparan yang mengisi sebagian besar ruang di dalam bola mata di belakang lensa, menjaga bentuk bola mata.'}
+  ]},
+  telinga: { parts: [
+    {id:'telinga-1',  name:'Daun Telinga',               desc:'Bagian luar yang berlekuk-lekuk, tersusun dari tulang rawan elastis untuk mengumpulkan gelombang suara dan mengarahkannya ke liang telinga.'},
+    {id:'telinga-2',  name:'Liang Telinga',              desc:'Saluran berbentuk huruf S sepanjang kurang lebih 2,5 cm yang menghubungkan daun telinga dengan gendang telinga.'},
+    {id:'telinga-3',  name:'Membran Timpani',            desc:'Membran tipis yang menjadi pembatas akhir telinga luar dan memisahkannya dengan telinga tengah.'},
+    {id:'telinga-4',  name:'Sistem Vestibular',          desc:'Kumpulan organ sensorik di telinga dalam yang mengatur keseimbangan, orientasi spasial, dan koordinasi gerakan tubuh.'},
+    {id:'telinga-5',  name:'Rongga Timpani',             desc:'Ruang berisi udara di telinga tengah, terletak di antara membran timpani dan telinga dalam, yang berfungsi menghantarkan getaran suara.'},
+    {id:'telinga-6',  name:'Koklea',                     desc:'Struktur berbentuk spiral yang berisi cairan dan sel-sel rambut halus. Fungsinya mengubah getaran suara dari telinga tengah menjadi impuls listrik.'},
+    {id:'telinga-7',  name:'Saluran Eustachius',         desc:'Saluran di bagian bawah rongga telinga tengah yang menghubungkan telinga tengah dengan rongga hidung dan bagian atas tenggorokan.'},
+    {id:'telinga-8',  name:'Helix',                      desc:'Lengkungan tulang rawan di tepi terluar daun telinga. Fungsinya menangkap, mengumpulkan, dan mengarahkan gelombang suara ke dalam liang telinga, serta membantu otak menentukan arah datangnya suara.'},
+    {id:'telinga-9',  name:'Scapha',                     desc:'Lekukan berbentuk cekungan memanjang yang berada di antara lengkung luar dan lengkung dalam pada daun telinga. Berfungsi mengumpulkan gelombang suara bersama seluruh bagian daun telinga lainnya.'},
+    {id:'telinga-10', name:'Auricular Lobule (Earlobe)', desc:'Bagian paling bawah dari telinga luar yang lunak karena tidak memiliki tulang rawan. Memiliki beberapa peran penting bagi tubuh manusia meskipun terkesan hanya sebagai pelengkap.'}
+  ]},
+  hidung: { parts: [
+    {id:'hidung-1',  name:'Pangkal Hidung',          desc:'Bagian atas yang terletak di antara alis, tempat hidung terhubung ke wajah.'},
+    {id:'hidung-2',  name:'Sayap Hidung',            desc:'Bagian samping hidung yang membantu mengatur keluar masuknya udara saat bernapas.'},
+    {id:'hidung-3',  name:'Batang Hidung',           desc:'Bagian tengah yang memberi bentuk dan melindungi saluran hidung.'},
+    {id:'hidung-4',  name:'Lubang Hidung',           desc:'Tempat masuk dan keluarnya udara serta membantu menyaring debu dan kotoran.'},
+    {id:'hidung-5',  name:'Septum (Pemisah Hidung)', desc:'Dinding pembatas yang membagi rongga hidung menjadi dua bagian (kanan dan kiri).'},
+    {id:'hidung-6',  name:'Selaput Lendir',          desc:'Lapisan tipis yang memproduksi mukus (ingus) untuk memerangkap benda asing dan melembapkan rongga hidung.'},
+    {id:'hidung-7',  name:'Serabut Saraf Pembau',    desc:'Saraf di langit-langit konka yang mendeteksi aroma dari udara yang masuk ke rongga hidung.'},
+    {id:'hidung-8',  name:'Rongga Hidung',           desc:'Ruang di balik hidung tempat udara masuk ke tenggorokan. Berfungsi melembapkan, menghangatkan, dan membersihkan udara.'},
+    {id:'hidung-9',  name:'Silia / Rambut Hidung',   desc:'Silia dan rambut hidung berfungsi sebagai garda terdepan sistem pernapasan: menyaring debu dan kotoran, menjaga kelembapan udara, serta mendorong partikel berbahaya keluar melalui lendir.'},
+    {id:'hidung-10', name:'Serabut Saraf ke Otak',   desc:'Serabut saraf sebagai jalur komunikasi utama yang menghubungkan otak dengan seluruh tubuh: membawa sinyal sensorik ke otak dan mengirim perintah motorik ke otot.'}
+  ]},
+  lidah: { parts: [
+    {id:'lidah-1',  name:'Punggung Lidah',           desc:'Bagian tengah yang permukaannya dipenuhi papila (kuncup pengecap) untuk merasakan tekstur dan rasa.'},
+    {id:'lidah-2',  name:'Ujung Lidah',              desc:'Bagian depan yang paling mudah digerakkan dan sangat sensitif terhadap rasa manis dan asin.'},
+    {id:'lidah-3',  name:'Pangkal Lidah',            desc:'Bagian belakang yang menempel pada tulang hyoid, tidak memiliki papila, dan lebih sensitif terhadap rasa pahit.'},
+    {id:'lidah-4',  name:'Bawah Lidah (Sublingual)', desc:'Area di bawah lidah yang kaya akan pembuluh darah, memungkinkan penyerapan zat secara cepat ke aliran darah.'},
+    {id:'lidah-5',  name:'Sisi / Tepi Lidah',        desc:'Bagian kanan dan kiri lidah yang sensitif terhadap rasa asam dan asin.'},
+    {id:'lidah-6',  name:'Papila',                   desc:'Tonjolan kecil di permukaan lidah yang menampung kuncup pengecap (papila circumvallate, fungiform, dan filiform).'},
+    {id:'lidah-7',  name:'Palatine Tonsil (Amandel)', desc:'Bagian dari sistem limfatik yang berfungsi sebagai sistem kekebalan tubuh untuk menyaring bakteri dan virus yang masuk melalui mulut atau hidung, serta memproduksi antibodi.'},
+    {id:'lidah-8',  name:'Umami (Rasa Gurih)',       desc:'Salah satu dari lima rasa dasar manusia bersama manis, asam, asin, dan pahit. Berasal dari asam amino glutamat yang memberikan sensasi rasa gurih pada makanan.'},
+    {id:'lidah-9',  name:'Rasa Asin & Asam',         desc:'Rasa asin membantu tubuh mengatur keseimbangan cairan, fungsi saraf, dan kontraksi otot. Rasa asam berfungsi sebagai alarm alami untuk mendeteksi makanan yang belum matang atau mulai membusuk.'},
+    {id:'lidah-10', name:'Foliate Papillae',         desc:'Struktur lipatan kecil di sisi lidah yang berfungsi sebagai indra pengecap dan pendeteksi makanan. Sangat sensitif terhadap rasa asam dan asin.'}
+  ]},
+  kulit: { parts: [
+    {id:'kulit-1',  name:'Rambut Halus',                   desc:'Membantu melindungi kulit dan merasakan sentuhan ringan dari lingkungan sekitar.'},
+    {id:'kulit-2',  name:'Pembuluh Darah',                 desc:'Mengedarkan oksigen dan nutrisi ke seluruh lapisan kulit.'},
+    {id:'kulit-3',  name:'Kelenjar Keringat',              desc:'Menghasilkan keringat untuk membantu mendinginkan tubuh dan mengatur suhu.'},
+    {id:'kulit-4',  name:'Ujung Saraf',                    desc:'Menerima rangsangan seperti panas, dingin, sentuhan, dan nyeri dari lingkungan.'},
+    {id:'kulit-5',  name:'Epidermis',                      desc:'Lapisan paling luar kulit yang melindungi tubuh dari kuman, debu, dan sinar matahari.'},
+    {id:'kulit-6',  name:'Dermis',                         desc:'Lapisan tengah yang berisi pembuluh darah, saraf, dan kelenjar untuk membantu merasakan sentuhan serta mengatur suhu tubuh.'},
+    {id:'kulit-7',  name:'Pori-pori',                      desc:'Jalan keluarnya keringat dan minyak dari dalam kulit ke permukaan tubuh.'},
+    {id:'kulit-8',  name:'Hipodermis',                     desc:'Lapisan paling bawah yang menyimpan lemak untuk bantalan tubuh dan menjaga tubuh tetap hangat.'},
+    {id:'kulit-9',  name:'Saraf Peraba',                   desc:'Mendeteksi rangsangan fisik dari lingkungan sekitar seperti sentuhan, tekstur, suhu, getaran, dan nyeri melalui jaringan saraf sensorik.'},
+    {id:'kulit-10', name:'Kelenjar Minyak (Kelenjar Sebasea)', desc:'Memproduksi sebum untuk melembapkan kulit, menjaga elastisitas, dan mencegah pertumbuhan bakteri pada permukaan kulit.'}
+  ]}
+};
+
+let allParts = [];
+for (const [indra, val] of Object.entries(DATA)) {
+  val.parts.forEach(p => allParts.push({...p, indra}));
+}
+
+let scoreCorrect = 0, scoreWrong = 0, dragId = null;
+let counts = {mata:0, telinga:0, hidung:0, lidah:0, kulit:0};
+
+// ===== AUDIO =====
+let currentAudio = null, currentBtn = null, currentProgWrap = null;
+
+function stopCurrent() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    if (currentBtn) { currentBtn.innerHTML = '▶ Putar'; currentBtn.classList.remove('playing'); }
+    if (currentProgWrap) currentProgWrap.classList.remove('visible');
+    currentAudio = null; currentBtn = null; currentProgWrap = null;
+  }
+}
+
+function formatTime(sec) {
+  if (isNaN(sec)) return '0:00';
+  return Math.floor(sec/60) + ':' + Math.floor(sec%60).toString().padStart(2,'0');
+}
+
+function toggleAudio(btnId, progWrapId, progId, timeId, filename, colorClass) {
+  const btn = document.getElementById(btnId);
+  const progWrap = document.getElementById(progWrapId);
+  const prog = document.getElementById(progId);
+  const timeEl = document.getElementById(timeId);
+
+  if (currentAudio && currentAudio._key === btnId && !currentAudio.paused) {
+    currentAudio.pause();
+    btn.innerHTML = '▶ Putar'; btn.classList.remove('playing');
+    return;
+  }
+  stopCurrent();
+
+  const audio = new Audio(filename);
+  audio._key = btnId;
+  currentAudio = audio; currentBtn = btn; currentProgWrap = progWrap;
+
+  btn.innerHTML = '⏸ Pause'; btn.classList.add('playing');
+  if (progWrap) progWrap.classList.add('visible');
+
+  audio.addEventListener('timeupdate', () => {
+    if (prog && audio.duration) {
+      prog.value = (audio.currentTime / audio.duration) * 100;
+      if (timeEl) timeEl.textContent = formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
+    }
+  });
+  if (prog) prog.onchange = () => { if (audio.duration) audio.currentTime = (prog.value/100)*audio.duration; };
+  audio.addEventListener('ended', () => {
+    btn.innerHTML = '▶ Putar'; btn.classList.remove('playing');
+    if (prog) prog.value = 0;
+    if (timeEl) timeEl.textContent = '0:00 / ' + formatTime(audio.duration);
+    if (progWrap) progWrap.classList.remove('visible');
+    currentAudio = null; currentBtn = null; currentProgWrap = null;
+  });
+  audio.addEventListener('error', () => {
+    btn.innerHTML = '▶ Putar'; btn.classList.remove('playing');
+    if (progWrap) progWrap.classList.remove('visible');
+    currentAudio = null; currentBtn = null; currentProgWrap = null;
+  });
+  audio.play().catch(() => {});
+}
+
+function tryAddAudioBtn(container, btnId, progWrapId, progId, timeId, filename, colorClass, isZone = false) {
+  // Langsung buat tombol tanpa tunggu canplaythrough
+  if (document.getElementById(btnId)) return;
+  const btn = document.createElement('button');
+  btn.className = 'btn-play ' + colorClass + (isZone ? ' zone-play-btn' : '');
+  btn.id = btnId;
+  btn.innerHTML = '▶ Putar';
+  btn.onclick = (e) => { e.stopPropagation(); toggleAudio(btnId, progWrapId, progId, timeId, filename, colorClass); };
+  container.appendChild(btn);
+
+  const pw = document.createElement('div');
+  pw.className = 'audio-prog-wrap'; pw.id = progWrapId;
+  const pg = document.createElement('progress');
+  pg.className = 'audio-prog'; pg.id = progId; pg.value = 0; pg.max = 100;
+  const tm = document.createElement('div');
+  tm.className = 'audio-time'; tm.id = timeId; tm.textContent = '0:00 / 0:00';
+  pw.appendChild(pg); pw.appendChild(tm);
+  container.appendChild(pw);
+
+  // Disable jika file tidak ada
+  const testAudio = new Audio();
+  testAudio.src = filename;
+  testAudio.addEventListener('error', () => {
+    btn.disabled = true; btn.style.opacity = '0.4'; btn.style.cursor = 'default';
+  }, {once: true});
+}
+
+// ===== SHUFFLE =====
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+// ===== BUILD POOL =====
+function buildPool(animate = true) {
+  const pool = document.getElementById('pool');
+  pool.innerHTML = '';
+  const parts = shuffle(allParts);
+
+  // Buat kartu di grid tapi awalnya invisible
+  parts.forEach((p) => {
+    const el = document.createElement('div');
+    el.className = 'pcard';
+    el.id = 'card-' + p.id;
+    el.draggable = true;
+    el.dataset.id = p.id;
+    el.dataset.indra = p.indra;
+    el.style.opacity = '0';
+
+    const descEl = document.createElement('div');
+    descEl.className = 'pcard-desc';
+    descEl.textContent = p.desc;
+    el.appendChild(descEl);
+
+    const audioWrap = document.createElement('div');
+    audioWrap.className = 'pcard-audio';
+    audioWrap.id = 'awrap-' + p.id;
+    el.appendChild(audioWrap);
+
+    const btn = document.createElement('button');
+    btn.className = 'btn-play';
+    btn.id = 'abtn-'+p.id;
+    btn.innerHTML = '▶ Putar';
+    btn.onclick = (e) => { e.stopPropagation(); toggleAudio('abtn-'+p.id, 'apw-'+p.id, 'aprog-'+p.id, 'atime-'+p.id, p.id+'.mp3', ''); };
+    audioWrap.appendChild(btn);
+
+    const pw = document.createElement('div');
+    pw.className = 'audio-prog-wrap'; pw.id = 'apw-'+p.id;
+    const pg = document.createElement('progress');
+    pg.className = 'audio-prog'; pg.id = 'aprog-'+p.id; pg.value = 0; pg.max = 100;
+    const tm = document.createElement('div');
+    tm.className = 'audio-time'; tm.id = 'atime-'+p.id; tm.textContent = '0:00 / 0:00';
+    pw.appendChild(pg); pw.appendChild(tm);
+    audioWrap.appendChild(pw);
+
+    const testAudio = new Audio();
+    testAudio.src = p.id + '.mp3';
+    testAudio.addEventListener('error', () => {
+      btn.disabled = true; btn.style.opacity = '0.4'; btn.style.cursor = 'default';
+      testAudio.src = '';
+    }, {once:true});
+
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragend', onDragEnd);
+    pool.appendChild(el);
+  });
+
+  // Audio zona indra
+  ['mata','telinga','hidung','lidah','kulit'].forEach(id => {
+    const wrap = document.getElementById('zaudio-' + id);
+    if (wrap) {
+      wrap.innerHTML = '';
+      tryAddAudioBtn(wrap, 'zbtn-'+id, 'zpw-'+id, 'zprog-'+id, 'ztime-'+id, id+'.mp3', 'btn-play-'+id, true);
+    }
+  });
+
+  if (animate) {
+    runShuffleAnimation();
+  } else {
+    // Langsung tampilkan semua kartu tanpa animasi
+    pool.querySelectorAll('.pcard').forEach(c => c.style.opacity = '');
+  }
+}
+
+// ===== ANIMASI SHUFFLE KARTU REMI =====
+function runShuffleAnimation() {
+  const overlay = document.getElementById('shuffle-overlay');
+  overlay.innerHTML = '';
+
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  const CARD_COUNT = 12; // kartu representatif di overlay
+  const emojis = ['🃏','🂠','🂡','🂢','🂣','🂤','🂥','🂦','🂧','🂨','🂩','🂪'];
+
+  // Buat kartu overlay
+  const scards = [];
+  for (let i = 0; i < CARD_COUNT; i++) {
+    const sc = document.createElement('div');
+    sc.className = 'scard';
+    sc.textContent = emojis[i % emojis.length];
+    sc.style.left = cx + 'px';
+    sc.style.top  = cy + 'px';
+    sc.style.transform = `translate(-50%, -50%) rotate(${(i - CARD_COUNT/2) * 1.5}deg) translateY(${-i * 1.5}px)`;
+    sc.style.zIndex = i;
+    sc.style.opacity = '0';
+    overlay.appendChild(sc);
+    scards.push(sc);
+  }
+
+  const totalDur = 1800; // total durasi animasi ms
+
+  // FASE 1 (0–300ms): Kartu muncul ditumpuk di tengah
+  scards.forEach((sc, i) => {
+    setTimeout(() => {
+      sc.style.transition = 'opacity 0.2s, transform 0.3s cubic-bezier(.34,1.56,.64,1)';
+      sc.style.opacity = '1';
+      sc.style.transform = `translate(-50%, -50%) rotate(${(i - CARD_COUNT/2) * 2}deg) translateY(${-i * 2}px)`;
+    }, i * 18);
+  });
+
+  // FASE 2 (350–900ms): Riffle shuffle — kartu terpisah jadi dua deck lalu bergabung
+  setTimeout(() => {
+    const half = Math.ceil(CARD_COUNT / 2);
+    scards.forEach((sc, i) => {
+      const isLeft = i < half;
+      const offset = isLeft ? -55 : 55;
+      const rot = isLeft ? -18 : 18;
+      sc.style.transition = 'transform 0.28s cubic-bezier(.4,0,.2,1)';
+      sc.style.transform = `translate(calc(-50% + ${offset}px), -50%) rotate(${rot + (i % 3) * 2}deg)`;
+    });
+  }, 350);
+
+  // FASE 3 (700ms): Dua deck saling interleave
+  setTimeout(() => {
+    scards.forEach((sc, i) => {
+      const delay = i * 22;
+      setTimeout(() => {
+        sc.style.transition = 'transform 0.22s ease-out';
+        sc.style.transform = `translate(-50%, -50%) rotate(${(i - CARD_COUNT/2) * 1}deg) translateY(${-i * 1.5}px)`;
+      }, delay);
+    });
+  }, 700);
+
+  // FASE 4 (1050ms): Kocok sekali lagi (fan out melingkar)
+  setTimeout(() => {
+    scards.forEach((sc, i) => {
+      const angle = ((i / CARD_COUNT) - 0.5) * 80;
+      const spread = 80;
+      sc.style.transition = 'transform 0.3s cubic-bezier(.34,1.56,.64,1)';
+      sc.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translateY(-${spread}px)`;
+    });
+  }, 1050);
+
+  // FASE 5 (1350ms): Tumpuk kembali
+  setTimeout(() => {
+    scards.forEach((sc, i) => {
+      sc.style.transition = 'transform 0.2s ease-in';
+      sc.style.transform = `translate(-50%, -50%) rotate(${(i - CARD_COUNT/2) * 1.5}deg) translateY(${-i * 1.5}px)`;
+    });
+  }, 1350);
+
+  // FASE 6 (totalDur ms): Overlay menghilang, kartu grid muncul berurutan
+  setTimeout(() => {
+    // Fade out overlay
+    scards.forEach((sc, i) => {
+      sc.style.transition = 'opacity 0.25s, transform 0.25s';
+      sc.style.opacity = '0';
+      sc.style.transform = `translate(-50%, -50%) scale(0.7)`;
+    });
+
+    // Kartu grid spread in bergiliran
+    const cards = document.querySelectorAll('#pool .pcard');
+    cards.forEach((card, idx) => {
+      const rot = (Math.random() * 20 - 10).toFixed(1);
+      card.style.setProperty('--r', rot + 'deg');
+      setTimeout(() => {
+        card.style.opacity = '';
+        card.classList.add('spread-in');
+        card.addEventListener('animationend', () => card.classList.remove('spread-in'), {once: true});
+      }, idx * 25);
+    });
+
+    // Bersihkan overlay
+    setTimeout(() => { overlay.innerHTML = ''; }, 500);
+  }, totalDur);
+}
+
+// ===== DRAG & DROP =====
+function onDragStart(e) { dragId = e.currentTarget.dataset.id; e.currentTarget.classList.add('dragging'); }
+function onDragEnd(e)   { e.currentTarget.classList.remove('dragging'); }
+function onDragOver(e)  { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+
+// ===== WEB AUDIO (suara tanpa file mp3) =====
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playCorrectSound() {
+  try {
+    const ctx = getAudioCtx();
+    // Melodi ceria: do-mi-sol naik
+    [[523,0],[659,0.12],[784,0.24],[1047,0.38]].forEach(([freq, when]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.3, ctx.currentTime + when);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + when + 0.18);
+      o.start(ctx.currentTime + when);
+      o.stop(ctx.currentTime + when + 0.2);
+    });
+  } catch(e) {}
+}
+
+function playWrongSound() {
+  try {
+    const ctx = getAudioCtx();
+    // Nada turun: bzzzt
+    [[300,0],[220,0.1]].forEach(([freq, when]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(freq, ctx.currentTime + when);
+      o.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + when + 0.25);
+      g.gain.setValueAtTime(0.2, ctx.currentTime + when);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + when + 0.28);
+      o.start(ctx.currentTime + when);
+      o.stop(ctx.currentTime + when + 0.3);
+    });
+  } catch(e) {}
+}
+
+function playWinSound() {
+  try {
+    const ctx = getAudioCtx();
+    // Fanfare kemenangan
+    [[523,0],[659,0.15],[784,0.3],[1047,0.45],[1319,0.6],[1047,0.8],[1319,0.95]].forEach(([freq, when]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.25, ctx.currentTime + when);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + when + 0.22);
+      o.start(ctx.currentTime + when);
+      o.stop(ctx.currentTime + when + 0.25);
+    });
+  } catch(e) {}
+}
+
+// ===== PESAN PENYEMANGAT =====
+const pesanBenar = [
+  '🎉 Hebat sekali!', '⭐ Luar biasa!', '🔥 Keren banget!',
+  '💪 Mantap!', '🌟 Pintar!', '👏 Bagus!', '🚀 Top banget!',
+];
+const pesanSalah = [
+  '😊 Hampir benar, coba lagi!', '💡 Jangan menyerah!',
+  '🌈 Coba indra lain ya!', '😄 Semangat terus!',
+  '🎯 Kamu pasti bisa!', '💪 Ayo coba lagi!',
+];
+let encourageTimer;
+function showEncourage(isCorrect) {
+  const msgs = isCorrect ? pesanBenar : pesanSalah;
+  const msg = msgs[Math.floor(Math.random() * msgs.length)];
+  const el = document.getElementById('encourage');
+  el.textContent = msg;
+  el.style.background = isCorrect
+    ? 'linear-gradient(135deg,#38a169,#3ab5a0)'
+    : 'linear-gradient(135deg,#f59e0b,#f97316)';
+  el.classList.add('show');
+  clearTimeout(encourageTimer);
+  encourageTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+// ===== BINTANG BURST dari kartu =====
+function spawnStars(card) {
+  const rect = card.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  ['⭐','✨','🌟','💫'].forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'star-burst';
+    el.textContent = s;
+    const angle = (i / 4) * 360;
+    const dist = 40 + Math.random() * 30;
+    const dx = Math.cos(angle * Math.PI/180) * dist;
+    const dy = Math.sin(angle * Math.PI/180) * dist;
+    el.style.left = (cx + dx) + 'px';
+    el.style.top  = (cy + dy) + 'px';
+    el.style.animationDelay = (i * 0.06) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  });
+}
+
+function onDrop(e, zoneIndra) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!dragId) return;
+  const card = document.getElementById('card-' + dragId);
+  const cardIndra = card.dataset.indra;
+
+  if (cardIndra === zoneIndra) {
+    scoreCorrect++;
+    counts[zoneIndra]++;
+    document.getElementById('score-val').textContent = scoreCorrect;
+    document.getElementById('cnt-' + zoneIndra).textContent = counts[zoneIndra] + '/10';
+
+    const name = allParts.find(p => p.id === dragId).name;
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = name;
+    document.getElementById('chips-' + zoneIndra).appendChild(chip);
+
+    const abtn = document.getElementById('abtn-'+dragId);
+    if (abtn && currentAudio && currentAudio._key === 'abtn-'+dragId) stopCurrent();
+
+    // Suara benar + bintang + pesan + animasi terbang
+    playCorrectSound();
+    spawnStars(card);
+    showEncourage(true);
+    card.classList.add('fly-away');
+    setTimeout(() => { card.classList.add('gone'); card.draggable = false; }, 560);
+
+    showToast('✅ Benar! ' + name, 'correct');
+    if (scoreCorrect === 50) setTimeout(() => { playWinSound(); showWin(); }, 600);
+  } else {
+    scoreWrong++;
+    document.getElementById('wrong-val-el').textContent = scoreWrong;
+    // Suara salah + pesan + shake
+    playWrongSound();
+    showEncourage(false);
+    card.classList.add('wrong-shake');
+    setTimeout(() => card.classList.remove('wrong-shake'), 450);
+    showToast('❌ Salah! Coba indra yang lain.', 'wrong');
+  }
+  dragId = null;
+}
+
+let toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2000);
+}
+
+function showWin() {
+  stopCurrent();
+  document.getElementById('win-score').textContent = scoreCorrect;
+  const noteEl = document.getElementById('win-wrong-note');
+  noteEl.textContent = scoreWrong > 0 ? `❌ Jawaban salah: ${scoreWrong} kali` : '🎯 Sempurna! Tidak ada jawaban salah!';
+  noteEl.style.color = scoreWrong > 0 ? '#e05a5a' : '#38a169';
+  document.getElementById('win-screen').classList.add('show');
+}
+
+function restartGame() {
+  stopCurrent();
+  document.getElementById('win-screen').classList.remove('show');
+  scoreCorrect = 0; scoreWrong = 0;
+  counts = {mata:0, telinga:0, hidung:0, lidah:0, kulit:0};
+  document.getElementById('score-val').textContent = '0';
+  document.getElementById('wrong-val-el').textContent = '0';
+  ['mata','telinga','hidung','lidah','kulit'].forEach(id => {
+    document.getElementById('cnt-'+id).textContent = '0/10';
+    document.getElementById('chips-'+id).innerHTML = '';
+  });
+  buildPool();
+}
+
+// ===== MUSIK LATAR ANAK SD (WEB AUDIO) =====
+(function() {
+  let bgCtx = null, bgPlaying = false, bgMuted = false;
+  let gainNode = null, nextNoteTime = 0, scheduleTimer = null;
+  let noteIdx = 0, patternIdx = 0;
+
+  // Melodi ceria anak-anak: "Do Re Mi" style + variasi
+  // Format: [semitone dari C4, durasi dalam beat]
+  const MELODY = [
+    // Frase 1 — ceria naik
+    [0,1],[2,1],[4,1],[5,1],[7,1],[7,1],[9,0.5],[7,0.5],
+    // Frase 2 — turun
+    [5,1],[4,1],[2,1],[0,2],
+    // Frase 3 — lompatan ceria
+    [7,1],[9,1],[11,1],[12,1],[12,1],[11,0.5],[9,0.5],
+    // Frase 4 — resolusi
+    [7,1],[5,1],[4,1],[2,1],[0,2],[0,1],
+    // Frase 5 — variasi ritmis
+    [4,0.5],[4,0.5],[5,0.5],[4,0.5],[2,1],[0,0.5],[2,0.5],
+    // Frase 6 — naik semangat
+    [0,0.5],[2,0.5],[4,0.5],[5,0.5],[7,1],[9,1],[11,1],[12,2],
+    // Frase 7 — bounce
+    [9,0.5],[7,0.5],[9,0.5],[7,0.5],[5,1],[4,1],
+    // Frase 8 — penutup
+    [2,0.5],[4,0.5],[5,0.5],[4,0.5],[2,0.5],[0,0.5],[0,2],
+  ];
+
+  // Akord pengiring sederhana (bass + chord)
+  const CHORDS = [
+    [[0,4,7], 4],   // C major — 4 beat
+    [[5,9,12],4],   // F major
+    [[7,11,14],4],  // G major
+    [[0,4,7], 4],   // C major
+    [[9,12,16],4],  // A minor
+    [[5,9,12], 4],  // F major
+    [[7,11,14],4],  // G major
+    [[0,4,7], 4],   // C major
+  ];
+
+  const BPM = 132;
+  const BEAT = 60 / BPM;
+  const BASE_FREQ = 261.63; // C4
+
+  function semitoneToFreq(s) {
+    return BASE_FREQ * Math.pow(2, s / 12);
+  }
+
+  function playNote(freq, startTime, duration, type = 'triangle', vol = 0.18) {
+    if (!bgCtx) return;
+    const o = bgCtx.createOscillator();
+    const g = bgCtx.createGain();
+    o.connect(g); g.connect(gainNode);
+    o.type = type;
+    o.frequency.value = freq;
+    // Attack-sustain-release envelope
+    g.gain.setValueAtTime(0, startTime);
+    g.gain.linearRampToValueAtTime(vol, startTime + 0.04);
+    g.gain.setValueAtTime(vol, startTime + duration * BEAT - 0.06);
+    g.gain.linearRampToValueAtTime(0, startTime + duration * BEAT);
+    o.start(startTime);
+    o.stop(startTime + duration * BEAT);
+  }
+
+  function playChord(semitones, startTime, duration, vol = 0.06) {
+    semitones.forEach((s, i) => {
+      // Chord di oktaf lebih rendah
+      playNote(semitoneToFreq(s - 12), startTime + i * 0.015, duration, 'sine', vol);
+    });
+  }
+
+  let melodyFlat = [];
+  MELODY.forEach(n => melodyFlat.push(n));
+
+  let chordFlat = [];
+  CHORDS.forEach(c => chordFlat.push(c));
+
+  let mNoteIdx = 0, cBeatPos = 0, cChordIdx = 0, cChordBeatsLeft = 0;
+
+  function scheduleAhead() {
+    if (!bgCtx || !bgPlaying) return;
+    const lookAhead = 0.15; // detik ke depan yang dijadwalkan
+    const scheduleInterval = 0.1;
+
+    while (nextNoteTime < bgCtx.currentTime + lookAhead) {
+      // Jadwalkan melodi
+      const [semitone, dur] = melodyFlat[mNoteIdx % melodyFlat.length];
+      playNote(semitoneToFreq(semitone), nextNoteTime, dur, 'triangle', 0.16);
+
+      // Jadwalkan akord di beat tertentu
+      if (cChordBeatsLeft <= 0) {
+        const chord = chordFlat[cChordIdx % chordFlat.length];
+        playChord(chord[0], nextNoteTime, chord[1], 0.055);
+        cChordBeatsLeft = chord[1];
+        cChordIdx++;
+      }
+      cChordBeatsLeft -= dur;
+
+      nextNoteTime += dur * BEAT;
+      mNoteIdx++;
+    }
+
+    scheduleTimer = setTimeout(scheduleAhead, scheduleInterval * 1000);
+  }
+
+  function startMusic() {
+    if (!bgCtx) {
+      bgCtx = new (window.AudioContext || window.webkitAudioContext)();
+      gainNode = bgCtx.createGain();
+      gainNode.gain.value = bgMuted ? 0 : 0.7;
+      gainNode.connect(bgCtx.destination);
+    }
+    if (bgCtx.state === 'suspended') bgCtx.resume();
+    bgPlaying = true;
+    nextNoteTime = bgCtx.currentTime + 0.1;
+    mNoteIdx = 0; cChordIdx = 0; cChordBeatsLeft = 0;
+    scheduleAhead();
+  }
+
+  function stopMusic() {
+    bgPlaying = false;
+    clearTimeout(scheduleTimer);
+  }
+
+  // Expose ke global
+  window.toggleMusic = function() {
+    const btn = document.getElementById('btn-music');
+    if (!bgCtx) {
+      // Pertama kali klik — start
+      bgMuted = false;
+      startMusic();
+      btn.textContent = '🎵 Musik';
+      btn.classList.remove('muted');
+    } else if (bgPlaying && !bgMuted) {
+      bgMuted = true;
+      gainNode.gain.setTargetAtTime(0, bgCtx.currentTime, 0.3);
+      btn.textContent = '🔇 Musik';
+      btn.classList.add('muted');
+    } else {
+      bgMuted = false;
+      gainNode.gain.setTargetAtTime(0.7, bgCtx.currentTime, 0.3);
+      if (!bgPlaying) startMusic();
+      btn.textContent = '🎵 Musik';
+      btn.classList.remove('muted');
+    }
+  };
+
+  // Auto-start musik saat interaksi pertama user (drag, klik, dll)
+  // Karena browser blokir autoplay sebelum user berinteraksi
+  function autoStartOnInteraction() {
+    if (!bgCtx) {
+      startMusic();
+      document.getElementById('btn-music').textContent = '🎵 Musik';
+      document.getElementById('btn-music').classList.remove('muted');
+    }
+    document.removeEventListener('click', autoStartOnInteraction);
+    document.removeEventListener('dragstart', autoStartOnInteraction);
+    document.removeEventListener('keydown', autoStartOnInteraction);
+  }
+  document.addEventListener('click', autoStartOnInteraction);
+  document.addEventListener('dragstart', autoStartOnInteraction);
+  document.addEventListener('keydown', autoStartOnInteraction);
+})();
+
+// ===== HIDE/SHOW HEADER ON SCROLL - DINONAKTIFKAN =====
+// Header selalu tampil
+
+buildPool();
+</script>
+</body>
+</html>
