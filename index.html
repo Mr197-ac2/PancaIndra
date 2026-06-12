@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tebak Panca Indra 🎮</title>
+<title>Panca Indra</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -333,6 +333,7 @@
     100% { transform: scale(0.5) rotate(60deg) translateY(-50px); opacity: 0; }
   }
 
+  .pcard { touch-action: none; } /* Aktifkan touch drag pada kartu */
   @media (max-width: 600px) {
     .main-content { flex-direction: column-reverse; }
     .zones-row { flex-direction: row; width: 100%; overflow-x: auto; overflow-y: visible; }
@@ -839,6 +840,118 @@ function onDragEnd(e)   { e.currentTarget.classList.remove('dragging'); }
 function onDragOver(e)  { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
 function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
 
+// ===== TOUCH EVENT SUPPORT (untuk HP/tablet) =====
+(function() {
+  let touchDragId = null;
+  let touchClone = null;
+  let lastZone = null;
+  let offsetX = 0, offsetY = 0;
+
+  function getZoneAtPoint(x, y) {
+    // Sembunyikan sementara clone agar tidak menghalangi elementFromPoint
+    if (touchClone) touchClone.style.display = 'none';
+    const el = document.elementFromPoint(x, y);
+    if (touchClone) touchClone.style.display = '';
+    if (!el) return null;
+    return el.closest('.indra-zone');
+  }
+
+  function createClone(card, touchX, touchY) {
+    const rect = card.getBoundingClientRect();
+    offsetX = touchX - rect.left;
+    offsetY = touchY - rect.top;
+
+    touchClone = card.cloneNode(true);
+    touchClone.style.cssText = `
+      position: fixed;
+      width: ${rect.width}px;
+      height: ${rect.height}px;
+      left: ${rect.left}px;
+      top: ${rect.top}px;
+      opacity: 0.75;
+      pointer-events: none;
+      z-index: 9999;
+      transform: scale(1.05) rotate(-2deg);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+      border-radius: 14px;
+      transition: none;
+    `;
+    document.body.appendChild(touchClone);
+  }
+
+  function moveClone(x, y) {
+    if (!touchClone) return;
+    touchClone.style.left = (x - offsetX) + 'px';
+    touchClone.style.top  = (y - offsetY) + 'px';
+  }
+
+  function clearLastZone() {
+    if (lastZone) { lastZone.classList.remove('drag-over'); lastZone = null; }
+  }
+
+  document.addEventListener('touchstart', function(e) {
+    const card = e.target.closest('.pcard');
+    if (!card || card.classList.contains('gone')) return;
+    // Jangan intercept jika touch di tombol audio
+    if (e.target.closest('.btn-play')) return;
+
+    touchDragId = card.dataset.id;
+    card.classList.add('dragging');
+
+    const touch = e.touches[0];
+    createClone(card, touch.clientX, touch.clientY);
+
+    // Cegah scroll halaman saat drag kartu
+    e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('touchmove', function(e) {
+    if (!touchDragId) return;
+    e.preventDefault();
+
+    const touch = e.touches[0];
+    moveClone(touch.clientX, touch.clientY);
+
+    // Deteksi zona di bawah jari
+    const zone = getZoneAtPoint(touch.clientX, touch.clientY);
+    if (zone !== lastZone) {
+      clearLastZone();
+      if (zone) { zone.classList.add('drag-over'); lastZone = zone; }
+    }
+  }, { passive: false });
+
+  document.addEventListener('touchend', function(e) {
+    if (!touchDragId) return;
+
+    const touch = e.changedTouches[0];
+    const zone = getZoneAtPoint(touch.clientX, touch.clientY);
+
+    // Bersihkan
+    const card = document.getElementById('card-' + touchDragId);
+    if (card) card.classList.remove('dragging');
+    clearLastZone();
+    if (touchClone) { touchClone.remove(); touchClone = null; }
+
+    // Proses drop jika di atas zona
+    if (zone) {
+      const zoneIndra = zone.id.replace('zone-', '');
+      dragId = touchDragId;
+      onDrop({ preventDefault: () => {}, currentTarget: zone }, zoneIndra);
+    }
+
+    touchDragId = null;
+  }, { passive: false });
+
+  document.addEventListener('touchcancel', function() {
+    if (!touchDragId) return;
+    const card = document.getElementById('card-' + touchDragId);
+    if (card) card.classList.remove('dragging');
+    clearLastZone();
+    if (touchClone) { touchClone.remove(); touchClone = null; }
+    touchDragId = null;
+  });
+})();
+
 // ===== WEB AUDIO (suara tanpa file mp3) =====
 let audioCtx = null;
 function getAudioCtx() {
@@ -948,7 +1061,7 @@ function spawnStars(card) {
 
 function onDrop(e, zoneIndra) {
   e.preventDefault();
-  e.currentTarget.classList.remove('drag-over');
+  if (e.currentTarget && e.currentTarget.classList) e.currentTarget.classList.remove('drag-over');
   if (!dragId) return;
   const card = document.getElementById('card-' + dragId);
   const cardIndra = card.dataset.indra;
